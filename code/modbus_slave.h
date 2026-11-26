@@ -57,11 +57,13 @@
 #define MB_REG_RELEASE_DURATION     0x11U   /* RW 解除限速持续时间，默认10s */
 #define MB_REG_RELEASE_STATE        0x12U   /* R  解除限速状态 */
 #define MB_REG_VEHICLE_STATE        0x13U   /* R  0后退 1前进 2静止 */
-#define MB_REG_SUPPLY_VOLT          0x15U   /* R  供电电压，0.01V */
-#define MB_REG_DEVICE_RESET         0x16U   /* W  设备复位 */
-#define MB_REG_FAULT_CODE           0x17U   /* R  故障码 */
+#define MB_REG_BELT_STATE           0x14U   /* R  安全带状态，0未在位 1在位 */
+#define MB_REG_SEAT_STATE           0x15U   /* R  座椅状态，0未在位 1在位 */
 #define MB_REG_IN1_VOLT             0x18U   /* R  通道1输入电压(ADC2) */
 #define MB_REG_IN2_VOLT             0x19U   /* R  通道2输入电压(ADC3) */
+#define MB_REG_SUPPLY_VOLT          0x20U   /* R  供电电压，0.01V */
+#define MB_REG_DEVICE_RESET         0x21U   /* W  设备复位 */
+#define MB_REG_FAULT_CODE           0x22U   /* R  故障码 */
 #define MB_REG_VERSION              0x30U   /* R  4字节固件版本，占 0x30/0x31 */
 
 /* 寄存器空间上界（含 0x31） */

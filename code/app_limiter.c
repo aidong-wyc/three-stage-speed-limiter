@@ -30,12 +30,11 @@ static uint8_t  s_group_engaged;
 static uint32_t s_group_tick;                /* 组状态上次变化时刻 */
 static uint8_t  s_pedal_sw_last;             /* 上一次的踏板信号开关值 */
 
-/* 按键解除 */
+/* 解除限速输入状态：仅供协议查询，不参与限速控制 */
 static uint8_t  s_btn_stable;        /* 消抖后的按键电平 */
 static uint8_t  s_btn_raw_last;
 static uint32_t s_btn_tick;
 static uint8_t  s_release_active;
-static uint32_t s_release_tick;
 
 /* 座椅 / 安全带数字输入消抖 */
 static uint8_t  s_seat_stable;
@@ -137,40 +136,22 @@ void app_limiter_init(void)
 }
 
 /*!
-    \brief      按键处理：消抖 + 上升沿触发解除限速窗口
+    \brief      解除限速输入处理：消抖后仅用于协议状态上报
+    \note       该输入不改变继电器、DAC 或限速状态；上位机根据协议
+                0x12 查询其状态，并通过 0x03 独立决定是否执行限速。
 */
 static void button_task(void)
 {
-    uint8_t         raw = bsp_button_get();
-    const param_t  *p   = param_get();
-    uint32_t        dur_ms;
+    uint8_t raw = bsp_button_get();
 
-    /* 电平变化就重新计时，稳定超过消抖时间才认账 */
+    /* 电平变化就重新计时，稳定超过消抖时间才认账。 */
     if(raw != s_btn_raw_last) {
         s_btn_raw_last = raw;
         s_btn_tick     = systick_get_ms();
     } else if(systick_elapsed(s_btn_tick, LIM_BUTTON_DEBOUNCE_MS)) {
-        if(raw != s_btn_stable) {
-            s_btn_stable = raw;
-
-            /* EXT_BT+ 与 EXT_BT- 短接 -> 缓冲器输出高 -> 这里看到上升沿 */
-            if(0U != s_btn_stable) {
-                s_release_active = 1U;
-                s_release_tick   = systick_get_ms();
-            }
-        }
-    }
-
-    /* 解除窗口计时。持续时间来自协议 0x11，默认 10s */
-    if(s_release_active) {
-        dur_ms = (uint32_t)p->release_dur_s * 1000UL;
-        if(0U == dur_ms) {
-            dur_ms = 1000UL;
-        }
-
-        if(systick_elapsed(s_release_tick, dur_ms)) {
-            s_release_active = 0U;
-        }
+        /* 0x12 始终反映消抖后的外部解除输入状态：高=1，低=0。 */
+        s_btn_stable     = raw;
+        s_release_active = raw;
     }
 }
 
@@ -224,8 +205,9 @@ static void limit_task(void)
     uint16_t target;
     uint16_t pedal;
 
-    /* 解除窗口内强制不限速 */
-    limiting = ((0U != s_limit_state) && (0U == s_release_active)) ? 1U : 0U;
+    /* 限速是否执行完全由上位机写入的 0x03 决定；
+       解除输入只通过 0x12 上报，不自行解除或恢复限速。 */
+    limiting = (0U != s_limit_state) ? 1U : 0U;
 
     /* 踏板信号开关来自掉电保存的参数，上位机改完立即生效 */
     pedal_sw = (0U != param_get()->limit_mode) ? 1U : 0U;

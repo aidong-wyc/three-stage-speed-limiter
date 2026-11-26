@@ -29,11 +29,7 @@
 #include "modbus_slave.h"
 #include "param_store.h"
 #include "app_limiter.h"
-
-/* 固件版本：格式 YYMMDDVV，与协议 0x30 寄存器说明一致。
-   0x26091701 = 26年09月17日第01版：新增踏板信号开关(0x05)逻辑、
-   两路继电器同步动作、参数落盘日志区分真写与跳过。 */
-#define FW_VERSION              0x26091701UL
+#include "firmware_version.h"
 
 /* RS485 波特率，协议规定 9600 */
 #define RS485_BAUDRATE          9600U
@@ -47,7 +43,7 @@
    上位机用 0x10 一次写多个寄存器时，这样只擦写一次。 */
 #define PARAM_COMMIT_DELAY_MS   1000U
 
-/* 收到 0x16 复位命令的标志 */
+/* 收到 0x21 复位命令的标志 */
 static volatile uint8_t s_reset_pending = 0U;
 
 /* 参数待落盘标志与最后修改时刻 */
@@ -149,7 +145,7 @@ static uint8_t app_reg_read(uint16_t addr, uint16_t *value)
         *value = bsp_adc_get_cv(ADC_CH_OUT2_FB);
         break;
 
-    case MB_REG_RELEASE_DURATION:       /* 0x11 */
+    case MB_REG_RELEASE_DURATION:       /* 0x11：协议兼容参数，当前不参与限速控制 */
         *value = p->release_dur_s;
         break;
 
@@ -161,12 +157,12 @@ static uint8_t app_reg_read(uint16_t addr, uint16_t *value)
         *value = app_limiter_get_vehicle_state();
         break;
 
-    case MB_REG_SUPPLY_VOLT:            /* 0x15 供电电压 AIN10 */
-        *value = bsp_adc_get_cv(ADC_CH_SUPPLY12);
+    case MB_REG_BELT_STATE:             /* 0x14 安全带状态：0未在位 1在位 */
+        *value = app_limiter_get_belt_state();
         break;
 
-    case MB_REG_FAULT_CODE:             /* 0x17 */
-        *value = app_limiter_get_fault_code();
+    case MB_REG_SEAT_STATE:             /* 0x15 座椅状态：0未在位 1在位 */
+        *value = app_limiter_get_seat_present();
         break;
 
     case MB_REG_IN1_VOLT:               /* 0x18 加速踏板信号1 AIN6 */
@@ -175,6 +171,14 @@ static uint8_t app_reg_read(uint16_t addr, uint16_t *value)
 
     case MB_REG_IN2_VOLT:               /* 0x19 加速踏板信号2 AIN7 */
         *value = bsp_adc_get_cv(ADC_CH_PEDAL2);
+        break;
+
+    case MB_REG_SUPPLY_VOLT:            /* 0x20 供电电压 AIN10 */
+        *value = bsp_adc_get_cv(ADC_CH_SUPPLY12);
+        break;
+
+    case MB_REG_FAULT_CODE:             /* 0x22 */
+        *value = app_limiter_get_fault_code();
         break;
 
     case MB_REG_VERSION:                /* 0x30 版本高 16bit */
@@ -186,7 +190,7 @@ static uint8_t app_reg_read(uint16_t addr, uint16_t *value)
         break;
 
     default:
-        /* 协议表里未定义的地址（0x14、0x1A~0x2F 等） */
+        /* 协议表里未定义的地址（0x16~0x17、0x1A~0x1F、0x23~0x2F 等） */
         return MB_EX_ILLEGAL_ADDRESS;
     }
 
@@ -278,7 +282,7 @@ static uint8_t app_reg_write(uint16_t addr, uint16_t value)
         param_touch();
         break;
 
-    case MB_REG_RELEASE_DURATION:       /* 0x11 解除限速持续时间，秒 */
+    case MB_REG_RELEASE_DURATION:       /* 0x11：协议兼容保存，当前不参与限速控制 */
         if((0U == value) || (value > 600U)) {
             return MB_EX_ILLEGAL_VALUE;
         }
@@ -287,7 +291,7 @@ static uint8_t app_reg_write(uint16_t addr, uint16_t value)
         param_touch();
         break;
 
-    case MB_REG_DEVICE_RESET:           /* 0x16 */
+    case MB_REG_DEVICE_RESET:           /* 0x21 */
         if(0U != value) {
             s_reset_pending = 1U;
         }
@@ -328,7 +332,7 @@ static void print_banner(uint8_t param_loaded)
            (unsigned)p->out1_l2_cv, (unsigned)p->out2_l2_cv);
     printf("  L3 out1/out2 : %u / %u (0.01V)\r\n",
            (unsigned)p->out1_l3_cv, (unsigned)p->out2_l3_cv);
-    printf("  release dur  : %u s\r\n", (unsigned)p->release_dur_s);
+    printf("  release dur  : %u s (protocol compatibility only)\r\n", (unsigned)p->release_dur_s);
     printf("  seat present : %u (0.01V)\r\n", (unsigned)p->seat_present_cv);
     printf("  pedal switch : %u (%s)\r\n", (unsigned)p->limit_mode,
            (0U != p->limit_mode) ? "ON: RELAY1 only" : "OFF: RELAY0+RELAY1");

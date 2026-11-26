@@ -50,7 +50,7 @@ static const param_t s_default = {
     0U,         /* out1_l3_cv      */
     0U,         /* out2_l3_cv      */
     350U,       /* seat_present_cv 协议默认 3.5V */
-    10U,        /* release_dur_s   协议默认 10s */
+    10U,        /* release_dur_s   协议兼容默认 10s，当前不参与控制 */
     0U          /* limit_mode      */
 };
 

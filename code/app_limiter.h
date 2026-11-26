@@ -139,23 +139,24 @@ uint16_t app_limiter_get_work_mode(void);
 uint16_t app_limiter_get_vehicle_state(void);
 
 /*!
-    \brief      解除限速状态（协议 0x12）：1 表示当前处于按键解除窗口内
+    \brief      解除限速输入状态（协议 0x12）：消抖后的输入，1 为有效
+    \note       该状态仅供上位机查询，不会自行控制限速。
 */
 uint16_t app_limiter_get_release_state(void);
 
 /*!
-    \brief      故障码（协议 0x17）：0 无 / 0x01 DAC偏差过大 / 0x02 ADC超范围
+    \brief      故障码（协议 0x22）：0 无 / 0x01 DAC偏差过大 / 0x02 ADC超范围
 */
 uint16_t app_limiter_get_fault_code(void);
 
 /*!
-    \brief      座椅在位状态（协议 0x0A），消抖后的结果
+    \brief      座椅在位状态（协议 0x0A/0x15），消抖后的结果
     \retval     1 在位
 */
 uint16_t app_limiter_get_seat_present(void);
 
 /*!
-    \brief      安全带状态，消抖后的结果
+    \brief      安全带状态（协议 0x14），消抖后的结果
     \retval     1 已扣合
 */
 uint16_t app_limiter_get_belt_state(void);

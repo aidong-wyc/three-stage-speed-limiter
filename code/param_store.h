@@ -30,7 +30,7 @@ typedef struct {
     uint16_t out1_l3_cv;        /* 通道1 三级限速电压，0.01V（协议 0x0D） */
     uint16_t out2_l3_cv;        /* 通道2 三级限速电压，0.01V（协议 0x0E） */
     uint16_t seat_present_cv;   /* 座椅在位电压，0.01V（协议 0x08），默认 350 */
-    uint16_t release_dur_s;     /* 解除限速持续时间，秒（协议 0x11），默认 10 */
+    uint16_t release_dur_s;     /* 协议 0x11 解除持续时间，秒；仅兼容读写，默认 10 */
     uint16_t limit_mode;        /* 限速方式（协议 0x05） */
 } param_t;
 

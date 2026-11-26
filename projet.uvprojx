@@ -82,7 +82,7 @@
             <RunUserProg1>1</RunUserProg1>
             <RunUserProg2>1</RunUserProg2>
             <UserProg1Name>cmd.exe /c if not exist ".\OUT" mkdir ".\OUT"</UserProg1Name>
-            <UserProg2Name>cmd.exe /c copy /Y ".\Objects\speed_limit.hex" ".\OUT\speed_limit.hex"</UserProg2Name>
+            <UserProg2Name>powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "$v=(Get-Content '.\firmware_output_version.txt' -Raw).Trim(); if ([string]::IsNullOrWhiteSpace($v)) { exit 2 }; Copy-Item -Force '.\Objects\speed_limit.hex' ('.\OUT\speed_limit_' + $v + '.hex')"</UserProg2Name>
             <UserProg1Dos16Mode>0</UserProg1Dos16Mode>
             <UserProg2Dos16Mode>0</UserProg2Dos16Mode>
             <nStopA1X>0</nStopA1X>
@@ -387,6 +387,16 @@
               <FileName>main.c</FileName>
               <FileType>1</FileType>
               <FilePath>.\user\main.c</FilePath>
+            </File>
+            <File>
+              <FileName>firmware_version.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>.\user\firmware_version.h</FilePath>
+            </File>
+            <File>
+              <FileName>firmware_output_version.txt</FileName>
+              <FileType>5</FileType>
+              <FilePath>.\firmware_output_version.txt</FilePath>
             </File>
             <File>
               <FileName>gd32f30x_it.c</FileName>
