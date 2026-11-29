@@ -39,19 +39,19 @@
 
 /* ---------------- 寄存器偏移地址（协议“表一”） ---------------- */
 #define MB_REG_SENSOR_ID            0x00U   /* R  4字节，MCU 芯片ID，占 0x00/0x01 */
-#define MB_REG_WORK_MODE            0x02U   /* RW 0正常 1学习 */
+#define MB_REG_WORK_MODE            0x02U   /* RW 协议兼容工作模式，不参与踏板判断 */
 #define MB_REG_LIMIT_STATE          0x03U   /* RW 0无效 1二级限速 2三级限速 */
 #define MB_REG_ALARM                0x04U   /* RW 控制12V输出 0无效 1有效 */
-#define MB_REG_LIMIT_MODE           0x05U   /* RW 限速方式（踏板信号开关） */
+#define MB_REG_LIMIT_MODE           0x05U   /* RW 0两路同步 / 1只有RELAY1动作 */
 #define MB_REG_BELT_VOLT            0x06U   /* R  安全带采集电压 */
 #define MB_REG_SEAT_VOLT_RAW        0x07U   /* R  座椅采集电压 */
 #define MB_REG_SEAT_PRESENT_VOLT    0x08U   /* RW 座椅在位电压，默认3.5V */
 #define MB_REG_SEAT_VOLT            0x09U   /* R  座椅采集电压，0.01V */
 #define MB_REG_SEAT_PRESENT         0x0AU   /* R  座椅在位状态 */
-#define MB_REG_OUT1_L2_VOLT         0x0BU   /* RW 通道1二级限速电压(DAC1) */
-#define MB_REG_OUT2_L2_VOLT         0x0CU   /* RW 通道2二级限速电压(DAC2) */
-#define MB_REG_OUT1_L3_VOLT         0x0DU   /* RW 通道1三级限速电压(DAC1) */
-#define MB_REG_OUT2_L3_VOLT         0x0EU   /* RW 通道2三级限速电压(DAC2) */
+#define MB_REG_OUT1_L2_VOLT         0x0BU   /* RW 二级前进P1；两路0为直接动作 */
+#define MB_REG_OUT2_L2_VOLT         0x0CU   /* RW 二级前进P2；两路0为直接动作 */
+#define MB_REG_OUT1_L3_VOLT         0x0DU   /* RW 三级静止P1；两路0为直接动作 */
+#define MB_REG_OUT2_L3_VOLT         0x0EU   /* RW 三级静止P2；两路0为直接动作 */
 #define MB_REG_OUT1_VOLT            0x0FU   /* R  通道1输出电压(ADC0) */
 #define MB_REG_OUT2_VOLT            0x10U   /* R  通道2输出电压(ADC1) */
 #define MB_REG_RELEASE_DURATION     0x11U   /* RW 解除限速持续时间，默认10s */
@@ -71,7 +71,9 @@
 
 /* 故障码 */
 #define MB_FAULT_DAC_DEVIATION      0x01U   /* DAC 输出偏差过大 */
-#define MB_FAULT_ADC_OUT_OF_RANGE   0x02U   /* ADC 信号超范围 */
+#define MB_FAULT_ADC_OUT_OF_RANGE   0x02U   /* 使用中的 ADC 信号超范围 */
+#define MB_FAULT_PEDAL_CORRELATION  0x03U   /* 两路踏板电压和偏离 5V */
+#define MB_FAULT_LIMIT_CONFIG       0x04U   /* 高低限速电压配置非法 */
 
 /*!
     \brief  寄存器访问回调，由应用层实现

@@ -94,8 +94,8 @@ static uint8_t app_reg_read(uint16_t addr, uint16_t *value)
         *value = app_limiter_get_alarm();
         break;
 
-    case MB_REG_LIMIT_MODE:             /* 0x05 */
-        *value = p->limit_mode;
+    case MB_REG_LIMIT_MODE:             /* 0x05：0两路同步，1只有RELAY1 */
+        *value = app_limiter_get_pedal_switch();
         break;
 
     /* 座椅与安全带走 12V 数字输入（GPIO_IN0/GPIO_IN1），不是模拟采集。
@@ -227,10 +227,7 @@ static uint8_t app_reg_write(uint16_t addr, uint16_t value)
         }
         break;
 
-    case MB_REG_LIMIT_MODE:             /* 0x05 踏板信号开关 */
-        /* 只认 0/1：0 两路继电器同步动作，1 只有 RELAY1 动作。
-           取值一旦超出范围就回非法数据值，避免上位机把
-           界面上的脏数据写进来、又因为掉电保存一直留着。 */
+    case MB_REG_LIMIT_MODE:             /* 0x05：继电器参与方式 */
         if(value > 1U) {
             return MB_EX_ILLEGAL_VALUE;
         }
@@ -328,9 +325,9 @@ static void print_banner(uint8_t param_loaded)
     printf("Modbus addr: 0x%02X\r\n", (unsigned)MB_SLAVE_ADDR);
     printf("Frame dump : %s\r\n", MODBUS_DEBUG_DUMP ? "ON" : "OFF");
     printf("-- params (%s) --\r\n", param_loaded ? "from flash" : "DEFAULT, flash empty");
-    printf("  L2 out1/out2 : %u / %u (0.01V)\r\n",
+    printf("  L2 forward P1/P2 : %u / %u (0.01V)\r\n",
            (unsigned)p->out1_l2_cv, (unsigned)p->out2_l2_cv);
-    printf("  L3 out1/out2 : %u / %u (0.01V)\r\n",
+    printf("  L3 stop P1/P2    : %u / %u (0.01V)\r\n",
            (unsigned)p->out1_l3_cv, (unsigned)p->out2_l3_cv);
     printf("  release dur  : %u s (protocol compatibility only)\r\n", (unsigned)p->release_dur_s);
     printf("  seat present : %u (0.01V)\r\n", (unsigned)p->seat_present_cv);
@@ -343,17 +340,19 @@ static void print_status(void)
 {
     const rs485_stat_t  *rs = rs485_stat();
     const param_stat_t  *ps = param_stat();
+    uint16_t pedal1 = bsp_adc_get_cv(ADC_CH_PEDAL1);
+    uint16_t pedal2 = bsp_adc_get_cv(ADC_CH_PEDAL2);
+    int32_t  pedal_diff = (int32_t)pedal1 - (int32_t)pedal2;
 
-    printf("[AD] pedal=%u/%u  out_fb=%u/%u  12V=%u  front=%u  back=%u  ref=%u  r100=%u (0.01V)\r\n",
-           (unsigned)bsp_adc_get_cv(ADC_CH_PEDAL1),
-           (unsigned)bsp_adc_get_cv(ADC_CH_PEDAL2),
+    printf("[AD] pedal=%u/%u sum=%u diff=%d  out_fb=%u/%u  12V=%u ref=%u (0.01V)\r\n",
+           (unsigned)pedal1,
+           (unsigned)pedal2,
+           (unsigned)((uint32_t)pedal1 + (uint32_t)pedal2),
+           (int)pedal_diff,
            (unsigned)bsp_adc_get_cv(ADC_CH_OUT1_FB),
            (unsigned)bsp_adc_get_cv(ADC_CH_OUT2_FB),
            (unsigned)bsp_adc_get_cv(ADC_CH_SUPPLY12),
-           (unsigned)bsp_adc_get_cv(ADC_CH_FRONT),
-           (unsigned)bsp_adc_get_cv(ADC_CH_BACK),
-           (unsigned)bsp_adc_get_cv(ADC_CH_VREF),
-           (unsigned)bsp_adc_get_cv(ADC_CH_RSVD100));
+           (unsigned)bsp_adc_get_cv(ADC_CH_VREF));
 
     printf("[AP] limit=%u pedalsw=%u relay=%u/%u target=%u/%u veh=%u release=%u fault=0x%02X\r\n",
            (unsigned)app_limiter_get_limit_state(),

@@ -25,13 +25,13 @@
             旧版本记录会被识别为无效并回落到默认值。
 */
 typedef struct {
-    uint16_t out1_l2_cv;        /* 通道1 二级限速电压，0.01V（协议 0x0B） */
-    uint16_t out2_l2_cv;        /* 通道2 二级限速电压，0.01V（协议 0x0C） */
-    uint16_t out1_l3_cv;        /* 通道1 三级限速电压，0.01V（协议 0x0D） */
-    uint16_t out2_l3_cv;        /* 通道2 三级限速电压，0.01V（协议 0x0E） */
+    uint16_t out1_l2_cv;        /* 二级前进P1，0.01V；两路0直接动作（0x0B） */
+    uint16_t out2_l2_cv;        /* 二级前进P2，0.01V；两路0直接动作（0x0C） */
+    uint16_t out1_l3_cv;        /* 三级静止P1，0.01V；两路0直接动作（0x0D） */
+    uint16_t out2_l3_cv;        /* 三级静止P2，0.01V；两路0直接动作（0x0E） */
     uint16_t seat_present_cv;   /* 座椅在位电压，0.01V（协议 0x08），默认 350 */
     uint16_t release_dur_s;     /* 协议 0x11 解除持续时间，秒；仅兼容读写，默认 10 */
-    uint16_t limit_mode;        /* 限速方式（协议 0x05） */
+    uint16_t limit_mode;        /* 0两路同步 / 1只有RELAY1动作（协议0x05） */
 } param_t;
 
 /*!

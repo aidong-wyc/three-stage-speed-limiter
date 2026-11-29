@@ -45,10 +45,10 @@ _Static_assert(PARAM_REC_SIZE % 4U == 0U,
 
 /* 默认值 */
 static const param_t s_default = {
-    0U,         /* out1_l2_cv      上电默认 0V，必须由上位机下发 */
-    0U,         /* out2_l2_cv      */
-    0U,         /* out1_l3_cv      */
-    0U,         /* out2_l3_cv      */
+    0U,         /* out1_l2_cv      二级前进P1；0表示未配置，禁止吸合 */
+    0U,         /* out2_l2_cv      二级前进P2 */
+    0U,         /* out1_l3_cv      三级静止P1 */
+    0U,         /* out2_l3_cv      三级静止P2 */
     350U,       /* seat_present_cv 协议默认 3.5V */
     10U,        /* release_dur_s   协议兼容默认 10s，当前不参与控制 */
     0U          /* limit_mode      */
